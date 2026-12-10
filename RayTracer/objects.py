@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from pyglm import glm
 from math import sqrt
+from abc import ABC, abstractmethod
 
 @dataclass
 class Ray:
@@ -8,10 +9,30 @@ class Ray:
     direction: glm.vec3
     t: float
     color: glm.vec3
+    normal: glm.vec3
+    lighted: bool = False
+
+    def reflect(self):
+        self.normal = glm.normalize(self.normal)
+        if self.t < 0: return
+
+        p = self.origin + self.direction*self.t
+        di = glm.normalize(self.direction)
+        d = di + 2*self.normal* glm.dot(self.normal,-di)
+
+        self.origin = p + 1e-5 * d
+        self.direction = d
+        self.t = -1
+
 
 @dataclass
 class Visible:
     color: glm.vec3
+
+    @abstractmethod
+    def intersect(self, ray: Ray) -> bool:
+        ...
+
 
 @dataclass
 class Plane(Visible):
@@ -19,17 +40,19 @@ class Plane(Visible):
     D: float
 
     def intersect(self, ray: Ray) -> bool:
-        ot = ray.t
         if glm.dot(ray.direction,self.n) == 0:
             return False
         if (self.D - glm.dot(ray.origin,self.n)) / glm.dot(ray.direction,self.n) < 0:
             return False
-        ray.t = (self.D - glm.dot(ray.origin,self.n)) / glm.dot(ray.direction,self.n)
-        if ot >= 0 and ot < ray.t:
-            ray.t = ot
-        else:
-            ray.color = self.color
-        return ray.t > 0
+        newt = (self.D - glm.dot(ray.origin,self.n)) / glm.dot(ray.direction,self.n)
+        if newt < 0 or (newt > ray.t and ray.t >= 0):
+            return False
+
+        ray.t = newt
+        ray.color = self.color
+        ray.normal = glm.normalize(self.n)
+        return True
+
 
 
 @dataclass
@@ -38,36 +61,31 @@ class Sphere(Visible):
     R: float
 
     def intersect(self, ray: Ray) -> bool:
-        ot = ray.t
         origin = ray.origin - self.c
         a = glm.dot(ray.direction,ray.direction)
         b = 2*glm.dot(ray.direction,origin)
         c = glm.dot(origin,origin) - self.R
         delta = b**2 - 4*a*c
-        if delta < 0: return False
+        t = -1
+        if delta < 0:
+            return False
         if delta == 0:
-            t = -b/(2*a)
-            if t < 0: return False
-            ray.t = t
-        else:
-            t0 = -b-sqrt(delta)/(2*a)
-            t1 = -b+sqrt(delta)/(2*a)
-            if t0 >= 0 and t0<=t1:
-                ray.t = t0
-            elif t1 >= 0 and t1<=t0:
-                ray.t = t1
-            elif t0 >= 0:
-                ray.t = t0
-            elif t1 >= 0:
-                ray.t = t1
+            t = -b/2*a
+        if delta > 0:
+            t0 = (-b-sqrt(delta))/(2*a)
+            t1 = (-b+sqrt(delta))/(2*a)
+            if t0 >= 0:
+                if t1 >= 0:
+                    t = min(t0,t1)
+                else:
+                    t = t0
             else:
-                return False
+                t = t1
 
-        if ot >= 0 and ot < ray.t:
-            ray.t = ot
-        else:
-            ray.color = self.color
-        return ray.t > 0
+        if t < 0 or (t > ray.t and ray.t >= 0):
+            return False
 
+        ray.t = t
+        ray.color = self.color
+        ray.normal = glm.normalize(ray.origin + ray.direction * ray.t - self.c)
         return True
-
