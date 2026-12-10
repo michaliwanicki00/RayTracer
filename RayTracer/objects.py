@@ -4,6 +4,12 @@ from math import sqrt
 from abc import ABC, abstractmethod
 
 from pyglm.glm import reflect
+@dataclass
+class PointProperties:
+    normal: glm.vec3
+    shininess: float= 1
+    k_d: glm.vec3 = glm.vec3(1, 1, 1)
+    k_s: glm.vec3 = glm.vec3(1, 1, 1)
 
 
 @dataclass
@@ -11,27 +17,31 @@ class Ray:
     origin: glm.vec3
     direction: glm.vec3
     t: float
-    color: glm.vec3
-    normal: glm.vec3
-    lighted: bool = False
-    colorReflected: glm.vec3 = glm.vec3(1,1,1)
+    dist = 0
+    point: PointProperties = None
 
     def reflect(self):
-        self.normal = glm.normalize(self.normal)
-        if self.t < 0: return
+        if self.point is None: return
+        self.point.normal = glm.normalize(self.point.normal)
         p = self.origin + self.direction*self.t
         di = glm.normalize(self.direction)
-        d = di + 2*self.normal* glm.dot(self.normal,-di)
+        d = di + 2*self.point.normal* glm.dot(self.point.normal,-di)
 
-        self.color = self.color * self.colorReflected
+        self.dist += glm.length(self.origin - p)
         self.origin = p + 1e-2 * d
         self.direction = d
         self.t = -1
 
+@dataclass
+class Material:
+    k_d: glm.vec3
+    k_s: glm.vec3
+    shininess: float
 
 @dataclass
 class Visible:
-    color: glm.vec3
+    material: Material
+    
 
     @abstractmethod
     def intersect(self, ray: Ray) -> bool:
@@ -52,9 +62,10 @@ class Plane(Visible):
         if newt < 0 or (newt > ray.t and ray.t >= 0):
             return False
 
+        p = PointProperties(glm.normalize(self.n),self.material.shininess, self.material.k_d, self.material.k_s)
+
         ray.t = newt
-        ray.colorReflected = self.color
-        ray.normal = glm.normalize(self.n)
+        ray.point = p
         return True
 
 
@@ -86,10 +97,13 @@ class Sphere(Visible):
             else:
                 t = t1
 
-        if t < 0 or (t > ray.t and ray.t >= 0):
+        if t < 0 or (t > ray.t >= 0):
             return False
-
         ray.t = t
-        ray.colorReflected = self.color
-        ray.normal = glm.normalize(ray.origin + ray.direction * ray.t - self.c)
+
+        n:glm.vec3 = ray.origin + ray.direction * ray.t - self.c
+        p = PointProperties(glm.normalize(n),
+                            self.material.shininess, self.material.k_d, self.material.k_s)
+
+        ray.point = p
         return True
