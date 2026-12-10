@@ -58,13 +58,14 @@ class Plane(Visible):
             return False
         if (self.D - glm.dot(ray.origin,self.n)) / glm.dot(ray.direction,self.n) < 0:
             return False
-        newt = (self.D - glm.dot(ray.origin,self.n)) / glm.dot(ray.direction,self.n)
-        if newt < 0 or (newt > ray.t and ray.t >= 0):
+        t = (self.D - glm.dot(ray.origin,self.n)) / glm.dot(ray.direction,self.n)
+
+        if t < 0 or (t > ray.t >= 0):
             return False
 
         p = PointProperties(glm.normalize(self.n),self.material.shininess, self.material.k_d, self.material.k_s)
 
-        ray.t = newt
+        ray.t = t
         ray.point = p
         return True
 

@@ -8,7 +8,7 @@ import numpy as np
 class Camera:
     def __init__(self, width = 1028, height = 1028, f = 1,
                  pos : glm.vec3 = glm.vec3(0, 0, 0),
-                 orientation : glm.mat3= glm.mat3(1,0,0, 0,1,0, 0,0,1)):
+                 orientation : glm.mat3= glm.mat3(1,0,0, 0,1,0, 0,0,1), maxReflections = 10):
         self.width = width
         self.height = height
         self.f = f
@@ -16,6 +16,7 @@ class Camera:
         self.orientation = orientation
         self.visible = []
         self.light = None
+        self.maxReflections = maxReflections
 
     def setVisible(self, visible):
         self.visible = visible
@@ -37,20 +38,27 @@ class Camera:
             for j in range(self.height):
                 ray = self.genarateRay(i,j)
 
-                for v in self.visible:
-                    v.intersect(ray)
+                color = glm.vec3(0,0,0)
+                last_k_s = glm.vec3(1,1,1)
+                for r in range(self.maxReflections):
+                    if glm.length(last_k_s) == 0: break
+                    for v in self.visible:
+                        v.intersect(ray)
+                    ray.reflect()
+                    if ray.point is not None:
+                        r2 = Ray(ray.origin,self.light.direction,-1)
+                        for v in self.visible:
+                            v.intersect(r2)
+                        if r2.t == -1: color += last_k_s*self.light.shade(ray)
+                        for c in range(3): color[c] = min(color[c],1)
 
-                ray.reflect()
+                        last_k_s = ray.point.k_s
+                        ray.point = None
+                    else: break
 
-                if ray.point is not None:
-                    color = self.light.shade(ray)
-                    pixels[j,i,0] = 255*color.x
-                    pixels[j,i,1] = 255*color.y
-                    pixels[j,i,2] = 255*color.z
-                else:
-                    pixels[j, i, 0] = 0
-                    pixels[j, i, 1] = 0
-                    pixels[j, i, 2] = 0
+                pixels[j,i,0] = 255*color.x
+                pixels[j,i,1] = 255*color.y
+                pixels[j,i,2] = 255*color.z
 
 
         return pixels
