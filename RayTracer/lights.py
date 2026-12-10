@@ -15,7 +15,6 @@ class DiffuseLight(Light):
     direction: glm.vec3
 
     def intersect(self, ray: Ray) -> bool:
-
         if glm.dot(-ray.direction, glm.normalize(self.direction)) and glm.dot(-ray.normal, glm.normalize(self.direction)) > 0:
             ray.lighted = True
             ray.color = self.color* ray.color*glm.dot(-ray.normal, glm.normalize(self.direction))

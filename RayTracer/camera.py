@@ -31,7 +31,6 @@ class Camera:
         for i in range(self.width):
             for j in range(self.height):
                 ray = self.genarateRay(i,j)
-
                 for v in self.visible:
                     v.intersect(ray)
 

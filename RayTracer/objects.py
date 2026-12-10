@@ -3,6 +3,9 @@ from pyglm import glm
 from math import sqrt
 from abc import ABC, abstractmethod
 
+from pyglm.glm import reflect
+
+
 @dataclass
 class Ray:
     origin: glm.vec3
@@ -11,16 +14,17 @@ class Ray:
     color: glm.vec3
     normal: glm.vec3
     lighted: bool = False
+    colorReflected: glm.vec3 = glm.vec3(1,1,1)
 
     def reflect(self):
         self.normal = glm.normalize(self.normal)
         if self.t < 0: return
-
         p = self.origin + self.direction*self.t
         di = glm.normalize(self.direction)
         d = di + 2*self.normal* glm.dot(self.normal,-di)
 
-        self.origin = p + 1e-5 * d
+        self.color = self.color * self.colorReflected
+        self.origin = p + 1e-2 * d
         self.direction = d
         self.t = -1
 
@@ -49,7 +53,7 @@ class Plane(Visible):
             return False
 
         ray.t = newt
-        ray.color = self.color
+        ray.colorReflected = self.color
         ray.normal = glm.normalize(self.n)
         return True
 
@@ -86,6 +90,6 @@ class Sphere(Visible):
             return False
 
         ray.t = t
-        ray.color = self.color
+        ray.colorReflected = self.color
         ray.normal = glm.normalize(ray.origin + ray.direction * ray.t - self.c)
         return True
