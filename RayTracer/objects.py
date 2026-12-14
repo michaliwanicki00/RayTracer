@@ -63,7 +63,9 @@ class Plane(Visible):
         if t < 0 or (t > ray.t >= 0):
             return False
 
-        p = PointProperties(glm.normalize(self.n),self.material.shininess, self.material.k_d, self.material.k_s)
+        n:glm.vec3 = glm.normalize(self.n)
+        if glm.dot(n,ray.direction) > 0: n = -n
+        p = PointProperties(n, self.material.shininess, self.material.k_d, self.material.k_s)
 
         ray.t = t
         ray.point = p
@@ -108,3 +110,46 @@ class Sphere(Visible):
 
         ray.point = p
         return True
+
+@dataclass
+class Triangle(Visible):
+    v0: glm.vec3
+    v1: glm.vec3
+    v2: glm.vec3
+
+    def intersect(self, ray: Ray) -> bool:
+        a = self.v0
+        b = self.v1
+        c = self.v2
+        o = ray.origin
+        d = ray.direction
+
+        m = glm.mat3(a.x - b.x, a.y - b.y, a.z - b.z, a.x - c.x, a.y - c.y, a.z - c.z, d.x, d.y, d.z)
+        if glm.determinant(m) == 0: return False
+        mInvT = glm.transpose(glm.inverse(m))
+        y = glm.vec3(a.x-o.x,a.y-o.y,a.z-o.z)
+        beta = glm.dot(mInvT[0],y)
+        gamma = glm.dot(mInvT[1],y)
+        t = glm.dot(mInvT[2],y)
+
+        if beta + gamma > 1 or beta < 0 or gamma < 0: return False
+        if t < 0 or (t > ray.t >= 0): return False
+
+        ray.t = t
+
+        n = glm.normalize(glm.cross(b-a,c-a))
+
+        if glm.dot(n, ray.direction) > 0: n = -n
+
+        p = PointProperties(glm.normalize(n),
+                            self.material.shininess, self.material.k_d, self.material.k_s)
+        ray.point = p
+
+        return True
+
+@dataclass
+class AxisAllignedBox(Visible):
+    v0: glm.vec3
+    v1: glm.vec3
+
+    def intersect(self, ray: Ray) -> bool:None

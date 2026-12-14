@@ -1,7 +1,6 @@
 from pyglm import glm
 
-from RayTracer import lights
-from RayTracer.lights import DirectionLight
+from RayTracer.lights import Light
 from RayTracer.objects import Ray, Plane, Sphere
 import numpy as np
 
@@ -14,6 +13,9 @@ class Camera:
         self.f = f
         self.pos = pos
         self.orientation = orientation
+        self.orientation[0] = glm.normalize(orientation[0])
+        self.orientation[1] = glm.normalize(orientation[1])
+        self.orientation[2] = glm.normalize(orientation[2])
         self.visible = []
         self.light = None
         self.maxReflections = maxReflections
@@ -21,7 +23,7 @@ class Camera:
     def setVisible(self, visible):
         self.visible = visible
 
-    def setLight(self, light: DirectionLight):
+    def setLight(self, light: Light):
         self.light = light
 
     def genarateRay(self,i,j):
@@ -46,10 +48,8 @@ class Camera:
                         v.intersect(ray)
                     ray.reflect()
                     if ray.point is not None:
-                        r2 = Ray(ray.origin,self.light.direction,-1)
-                        for v in self.visible:
-                            v.intersect(r2)
-                        if r2.t == -1: color += last_k_s*self.light.shade(ray)
+                        if not self.light.isInShadow(ray,self.visible):
+                            color += last_k_s*self.light.shade(ray)
                         for c in range(3): color[c] = min(color[c],1)
 
                         last_k_s = ray.point.k_s
