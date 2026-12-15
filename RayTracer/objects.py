@@ -148,8 +148,62 @@ class Triangle(Visible):
         return True
 
 @dataclass
-class AxisAllignedBox(Visible):
-    v0: glm.vec3
-    v1: glm.vec3
+class AxisAlignedBox(Visible):
+    vmin: glm.vec3
+    vmax: glm.vec3
 
-    def intersect(self, ray: Ray) -> bool:None
+    def intersect(self, ray: Ray) -> bool:
+        if ray.direction.x == 0:
+            ray.direction.x = 1e-5
+        if ray.direction.y == 0:
+            ray.direction.y = 1e-5
+        if ray.direction.z == 0:
+            ray.direction.z = 1e-5
+
+        txmin = (self.vmin.x - ray.origin.x) / ray.direction.x
+        txmax = (self.vmax.x - ray.origin.x) / ray.direction.x
+
+        tymin = (self.vmin.y - ray.origin.y) / ray.direction.y
+        tymax = (self.vmax.y - ray.origin.y) / ray.direction.y
+
+        tzmin = (self.vmin.z - ray.origin.z) / ray.direction.z
+        tzmax = (self.vmax.z - ray.origin.z) / ray.direction.z
+
+        txin = min(txmin, txmax)
+        txout = max(txmin, txmax)
+        tyin = min(tymin, tymax)
+        tyout = max(tymin, tymax)
+        tzin = min(tzmin, tzmax)
+        tzout = max(tzmin, tzmax)
+
+        tin = max(txin, tyin, tzin)
+        tout = min(txout, tyout, tzout)
+
+        if tin > tout or tout < 0: return False
+
+
+        if tin >=0:
+            if tin < 0 or (tin > ray.t >= 0): return False
+            ray.t = tin
+            n = glm.vec3(0, 0, 1)
+            if txin > tyin and txin > tzin:
+                n = glm.vec3(1, 0, 0)
+            elif tyin > txin and tyin > tzin:
+                n = glm.vec3(0, 1, 0)
+
+            p = PointProperties(n, self.material.shininess, self.material.k_d, self.material.k_s)
+            ray.point = p
+        else:
+            if tout < 0 or (tout > ray.t >= 0): return False
+            ray.t = tout
+            n = glm.vec3(0, 0, 1)
+            if txout < tyout and txout < tzout:
+                n = glm.vec3(1, 0, 0)
+            elif tyout < txout and tyin < tzout:
+                n = glm.vec3(0, 1, 0)
+
+            p = PointProperties(n, self.material.shininess, self.material.k_d, self.material.k_s)
+            ray.point = p
+
+
+        return True

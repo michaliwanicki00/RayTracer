@@ -11,16 +11,18 @@ if __name__ == '__main__':
     camera = Camera()
     visible = []
 
+    m00 = Material(glm.vec3(0,0,0), glm.vec3(1,1,1),350)
     m0 = Material(glm.vec3(0.3,0.3,0.4), glm.vec3(1,1,1),100)
     m1 = Material(glm.vec3(0.1,1,0.1), glm.vec3(0.1,0.6,0.1),100)
     m2 = Material(glm.vec3(0.1,0.1,1), glm.vec3(0.5,0.5,0.5),100)
     m3 = Material(glm.vec3(1,0.1,0.1), glm.vec3(1,0.1,0.2),300)
 
-    visible.append(Plane(m0,glm.normalize(glm.vec3(0,1,0)),-3))
+    visible.append(Plane(m00,glm.normalize(glm.vec3(0,1,0)),-3))
     visible.append(Sphere(m1,glm.vec3(-2,0.3,-6),1))
     visible.append(Sphere(m2,glm.vec3(2,-1,-8),2))
     visible.append(Sphere(m3,glm.vec3(1,3,-12),4))
     visible.append(Triangle(m0,glm.vec3(0,-1,-5),glm.vec3(-1,-2,-4),glm.vec3(-2,0,-5)))
+    visible.append(AxisAlignedBox(m2,glm.vec3(-5,-2.5,-6), glm.vec3(-3,-0.5,-4)))
 
     dirLight = DirectionLight(glm.vec3(1, 1, 1), glm.vec3(1, 1, 1), glm.vec3(0.5, 0.5, 1))
 
