@@ -28,9 +28,6 @@ class PhongLight(Light):
 
     def shade(self, ray: Ray):
         c = self.diffuse(ray) + self.spectral(ray)
-        for i in range(3):
-            if c[i] > 1:
-                c[i] = 1
         return c
 
 @dataclass
